@@ -1,46 +1,67 @@
-# Getting Started with Create React App
+# Vision Board
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Image classification and a real-time shared whiteboard, in one web app.
 
-## Available Scripts
+![Home page](docs/screenshots/home.png)
 
-In the project directory, you can run:
+## Features
 
-### `npm start`
+- **Image classification:** drop in a JPEG, PNG or WebP (up to 10 MB) to get the top five labels and an NSFW check. Models run on your own server, so no API key is needed and images are not sent to a third party. Images are not stored.
+- **Shared whiteboard:** pen, line, rectangle, ellipse, text, select/move and eraser, with undo/redo, live sync, saved boards, and PNG/PDF export. Anyone with an account and the board's link can join it.
+- **Accounts:** hashed passwords and cookie sessions. Your last 20 results are kept until you clear them.
+- Works on desktop and mobile.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+| Classify an image | Draw together |
+| --- | --- |
+| ![Classification result](docs/screenshots/classify.png) | ![Whiteboard shared by two users](docs/screenshots/whiteboard.png) |
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+| Sign up | Mobile |
+| --- | --- |
+| ![Sign-up form](docs/screenshots/signup.png) | <img src="docs/screenshots/mobile.png" alt="Whiteboard on a phone" width="260"> |
 
-### `npm test`
+## Getting started
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Requires Node.js 20 or newer.
 
-### `npm run build`
+```bash
+npm install
+npm run models   # optional: download the models now (about 180 MB, once)
+npm start
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Open http://localhost:3000 and create an account. If you skip `npm run models`, the models download when the first image is classified.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+To run the production build on a single port (http://localhost:5050):
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```bash
+npm run serve
+```
 
-### `npm run eject`
+## Commands
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+| Command | What it does |
+| --- | --- |
+| `npm start` | API (5050) and dev server (3000) together |
+| `npm run serve` | Build, then serve app and API on 5050 |
+| `npm test` | Frontend tests |
+| `npm run test:server` | Backend tests |
+| `npm run typecheck` / `npm run lint` | Static checks |
+| `npm run screenshots` | End-to-end check in Chrome; also refreshes the screenshots (run `npm run build` first) |
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Configuration
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+Set these as environment variables:
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `API_PORT` | `5050` | Backend port |
+| `DATA_DIR` | `data` | Accounts, boards and downloaded models |
+| `SECURE_COOKIES` | off | Set to `1` when serving over HTTPS |
 
-## Learn More
+Data is kept in JSON files, so run a single server process.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## How it works
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+React and TypeScript frontend (`src/`), Express and Socket.IO backend (`server/`), fabric.js for drawing, and [Transformers.js](https://huggingface.co/docs/transformers.js) for inference with [`Xenova/vit-base-patch16-224`](https://huggingface.co/Xenova/vit-base-patch16-224) (labels) and [`AdamCodd/vit-base-nsfw-detector`](https://huggingface.co/AdamCodd/vit-base-nsfw-detector) (safety). Predictions can be wrong; do not rely on them alone for moderation.
+
+Sample photo: [USFWS, public domain](https://commons.wikimedia.org/wiki/File:Haliaeetus_leucocephalus-juv-USFWS.jpg).

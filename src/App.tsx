@@ -1,66 +1,69 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
-import Whiteboard from './components/Whiteboard';
+import React, { lazy, Suspense } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import AuthForm from './components/AuthForm';
 import Home from './components/Home';
-import Login from './components/Login';
-import Signup from './components/Signup';
-import ImageUpload from './components/ImageUploader'; // Assuming you have an ImageUpload component
-import 'bootstrap/dist/css/bootstrap.min.css';
+import Navbar from './components/Navbar';
+import { useAuth } from './context/AuthContext';
+
+const Whiteboard = lazy(() => import('./components/Whiteboard'));
+const ImageClassifier = lazy(() => import('./components/ImageClassifier'));
+
+const Loading = () => (
+  <div className="text-center py-5">
+    <div className="spinner-border text-primary" role="status">
+      <span className="visually-hidden">Loading</span>
+    </div>
+  </div>
+);
+
+const RequireAuth: React.FC<{ children: JSX.Element }> = ({ children }) => {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  return user ? children : <Navigate to="/login" state={{ from: pathname }} replace />;
+};
+
+/** Login and signup are for signed-out visitors; once signed in, go where they were headed. */
+const GuestOnly: React.FC<{ children: JSX.Element }> = ({ children }) => {
+  const { user } = useAuth();
+  const { state } = useLocation();
+  return user ? <Navigate to={state?.from ?? '/'} replace /> : children;
+};
 
 const App: React.FC = () => {
-  const isLoggedIn = localStorage.getItem('isLoggedIn') === '1';
-
-  const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn');
-    window.location.reload(); // Refresh the page to reflect the change
-  };
-
-  return (
-    <Router>
-      <div>
-        <nav className="navbar navbar-expand-lg navbar-light bg-light">
-          <div className="container">
-            <Link className="navbar-brand" to="/">Satyajit</Link>
-            <div className="collapse navbar-collapse">
-              <ul className="navbar-nav mr-auto">
-                {!isLoggedIn && (
-                  <>
-                    <li className="nav-item">
-                      <Link className="nav-link" to="/login">Login</Link>
-                    </li>
-                    <li className="nav-item">
-                      <Link className="nav-link" to="/signup">Signup</Link>
-                    </li>
-                  </>
-                )}
-                {isLoggedIn && (
-                  <>
-                    <li className="nav-item">
-                      <Link className="nav-link" to="/whiteboard">Whiteboard</Link>
-                    </li>
-                    <li className="nav-item">
-                      <Link className="nav-link" to="/upload">Upload Image</Link>
-                    </li>
-                    <li className="nav-item">
-                      <button className="btn btn-link nav-link" onClick={handleLogout}>Logout</button>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </div>
-          </div>
-        </nav>
-        <div className="container mt-4">
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/whiteboard" element={<Whiteboard />} />
-            <Route path="/upload" element={<ImageUpload />} />
-            <Route path="/" element={<Home />} />
-          </Routes>
-        </div>
+  const { loading, error, retry } = useAuth();
+  if (loading) return <Loading />;
+  if (error)
+    return (
+      <div className="container py-5 text-center">
+        <p role="alert">{error}</p>
+        <button className="btn btn-primary" onClick={retry}>Try again</button>
       </div>
-    </Router>
+    );
+  return (
+    <>
+      <Navbar />
+      <main className="container-xl py-4">
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<GuestOnly><AuthForm key="login" mode="login" /></GuestOnly>} />
+            <Route path="/signup" element={<GuestOnly><AuthForm key="signup" mode="signup" /></GuestOnly>} />
+            <Route path="/whiteboard" element={<Navigate to="/whiteboard/main" replace />} />
+            <Route path="/whiteboard/:room" element={<RequireAuth><Whiteboard /></RequireAuth>} />
+            <Route path="/upload" element={<RequireAuth><ImageClassifier /></RequireAuth>} />
+            <Route
+              path="*"
+              element={
+                <div className="text-center py-5">
+                  <h1 className="h3">Page not found</h1>
+                  <Link to="/">Go home</Link>
+                </div>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </main>
+    </>
   );
 };
 
