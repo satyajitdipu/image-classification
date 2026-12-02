@@ -21,3 +21,8 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# local tooling and runtime data
+.claude/
+.env
+/data
